@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.6".to_owned(),
+            body: "### Features & Fixes\n- Restored optional **Add Microsoft Account** alongside **Add Offline Account** in both Settings and Onboarding — Microsoft sign-in remains completely optional\n- Removed unbundled remote language entries (`kk_KZ`, `nl_BE`) so only the 38 fully localized languages appear in **Settings → Language**".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.5".to_owned(),
             body: "### Changes\n- Replaced upstream OneClient changelogs with dedicated **TENJIN CLIENT** changelogs from the very first release\n- All changelog entries are now bundled locally and available offline".to_owned(),
         },

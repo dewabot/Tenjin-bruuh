@@ -105,9 +105,13 @@ impl Component for SettingsAccounts {
             rows.push(empty_state());
         }
 
+        let msa_start = msa.clone();
+        let msa_pending = msa.pending;
         settings_page()
             .child(hero(
                 default_account,
+                msa_pending,
+                move |_| msa_start.start(),
                 move |_| show_offline.set(true),
             ))
             .child(section_header(t(
@@ -130,6 +134,8 @@ impl Component for SettingsAccounts {
 
 fn hero(
     account: Option<MinecraftAccount>,
+    msa_pending: bool,
+    on_add_microsoft: impl FnMut(Event<PressEventData>) + 'static,
     on_open_offline: impl FnMut(Event<PressEventData>) + 'static,
 ) -> impl IntoElement {
     let (name, subtitle) = match &account {
@@ -190,9 +196,18 @@ fn hero(
                     rect()
                         .horizontal()
                         .width(Size::fill())
+                        .spacing(8.)
                         .child(
                             Button::new()
                                 .primary()
+                                .enabled(!msa_pending)
+                                .on_press(on_add_microsoft)
+                                .child(Icon::new(IconType::Globe01).size(16.))
+                                .text(t("oneclient.settings.accounts.add_account")),
+                        )
+                        .child(
+                            Button::new()
+                                .secondary()
                                 .on_press(on_open_offline)
                                 .child(Icon::new(IconType::Plus).size(16.))
                                 .text(t("oneclient.settings.accounts.add_offline")),

@@ -121,13 +121,7 @@ fn bundled_bytes(code: &str) -> Option<&'static [u8]> {
 }
 
 pub fn available() -> Vec<String> {
-    let mut langs = AVAILABLE.read().unwrap_or_else(|e| e.into_inner()).clone();
-    for &(code, _, _) in NAMES {
-        if !langs.iter().any(|c| c == code) {
-            langs.push(code.to_owned());
-        }
-    }
-    langs
+    NAMES.iter().map(|&(code, _, _)| code.to_owned()).collect()
 }
 
 pub fn names(code: Option<&str>) -> (String, String) {

@@ -1,8 +1,10 @@
 use freya::prelude::*;
 use oneclient_auth::MinecraftAccount;
 
-use crate::components::{Avatar, Button, Icon, IconType, use_microsoft_login};
-use crate::hooks::{try_default_account, use_current_account};
+use crate::components::{Avatar, Button, Icon, IconType, TextInput, use_microsoft_login};
+use crate::hooks::{
+    AddOfflineAccountKeys, try_default_account, use_add_offline_account, use_current_account,
+};
 use crate::i18n::t;
 use crate::routes::Route;
 use crate::theme::{colors, text_size};
@@ -17,9 +19,19 @@ impl Component for OnboardingAccount {
     fn render(&self) -> impl IntoElement {
         let account_query = use_current_account();
         let msa = use_microsoft_login();
+        let add_offline = use_add_offline_account();
+        let offline_username = use_state(String::new);
 
         let account = try_default_account(&account_query);
         let has_account = account.is_some();
+
+        let on_add_offline = move |_| {
+            let name = offline_username.peek().trim().to_string();
+            if name.is_empty() {
+                return;
+            }
+            add_offline.mutate(AddOfflineAccountKeys { username: name });
+        };
 
         let content = rect()
             .vertical()
@@ -33,8 +45,14 @@ impl Component for OnboardingAccount {
                 Some(account) => account_preview(account).into_element(),
                 None => {
                     let start = msa.clone();
-                    sign_in_card(msa.pending, msa.error.clone(), move |_| start.start())
-                        .into_element()
+                    sign_in_card(
+                        msa.pending,
+                        msa.error.clone(),
+                        offline_username,
+                        move |_| start.start(),
+                        on_add_offline,
+                    )
+                    .into_element()
                 }
             })
             .into_element();
@@ -97,8 +115,11 @@ fn account_preview(account: &MinecraftAccount) -> impl IntoElement {
 fn sign_in_card(
     pending: bool,
     error: Option<String>,
+    offline_username: State<String>,
     on_add: impl FnMut(Event<PressEventData>) + 'static,
+    on_add_offline: impl FnMut(Event<PressEventData>) + 'static,
 ) -> impl IntoElement {
+    let can_add_offline = !offline_username.read().trim().is_empty();
     rect()
         .vertical()
         .spacing(12.)
@@ -115,6 +136,26 @@ fn sign_in_card(
                 } else {
                     t("oneclient.onboarding.account.add")
                 }),
+        )
+        .child(
+            rect()
+                .horizontal()
+                .spacing(8.)
+                .cross_align(Alignment::Center)
+                .child(
+                    TextInput::new(offline_username)
+                        .placeholder(t("oneclient.settings.accounts.offline.placeholder"))
+                        .width(Size::px(220.)),
+                )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .large()
+                        .enabled(can_add_offline)
+                        .on_press(on_add_offline)
+                        .child(Icon::new(IconType::Plus).size(16.))
+                        .text(t("oneclient.settings.accounts.add_offline")),
+                ),
         )
         .maybe_child(error.map(|message| {
             rect()
