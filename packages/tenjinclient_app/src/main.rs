@@ -6,8 +6,8 @@
 
 use freya::prelude::*;
 use freya::winit::dpi::LogicalSize;
-use oneclient_app::state::{AppState, LauncherInit};
-use oneclient_app::{
+use tenjinclient_app::state::{AppState, LauncherInit};
+use tenjinclient_app::{
     Actions, ConfirmLinkOverlay, DisableConfirmState, DisableDependentsOverlay,
     EssentialConfirmOverlay, EssentialGuardState, EventPump, LinkConfirmState, StartMaximizedState,
     constants, crash_report, events, microsoft_java, platform, router, theme, translations,
@@ -85,7 +85,7 @@ impl App for OneClientApp {
                         }
                         Err(err) => {
                             events::report_startup_failure(&station, &err);
-                            oneclient_app::updater::spawn_update_check(false, rescue_bus);
+                            tenjinclient_app::updater::spawn_update_check(false, rescue_bus);
                         }
                     }
                 });
@@ -124,7 +124,7 @@ impl App for OneClientApp {
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
             // a plain thread so it never holds up runtime shutdown while waiting for signals
             std::thread::spawn(move || {
-                let result = oneclient_app::platform::watch_portal_color_scheme(|dark| {
+                let result = tenjinclient_app::platform::watch_portal_color_scheme(|dark| {
                     let _ = tx.send(dark);
                 });
                 if let Err(err) = result {
@@ -292,7 +292,7 @@ fn main() {
     crash_report::done();
 
     #[cfg(target_os = "macos")]
-    oneclient_app::platform::macos::loop_memory_collector();
+    tenjinclient_app::platform::macos::loop_memory_collector();
 
     theme::colors::apply(&settings.theme, settings.accent_color.as_deref());
     translations::init(settings.language.clone());
@@ -363,7 +363,7 @@ fn main() {
 }
 
 fn main_window_icon() -> freya::winit::window::Icon {
-    if let Some(path) = oneclient_app::theme::custom_logo_path()
+    if let Some(path) = tenjinclient_app::theme::custom_logo_path()
         && let Ok(bytes) = std::fs::read(path)
     {
         return LaunchConfig::window_icon(&bytes);
@@ -394,7 +394,7 @@ fn main_window_config(app: OneClientApp, start_maximized: bool) -> WindowConfig 
             if oneclient_core::relocate::in_progress() {
                 tracing::warn!("close request ignored, the data folder is still being moved");
             } else {
-                oneclient_app::close_chat_window();
+                tenjinclient_app::close_chat_window();
                 ipc::send(ipc::IpcCommand::Close);
             }
             CloseDecision::KeepOpen

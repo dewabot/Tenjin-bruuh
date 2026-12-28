@@ -4701,63 +4701,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
-name = "oneclient_app"
-version = "2.16.1"
-dependencies = [
- "accesskit",
- "anyhow",
- "arboard",
- "base64 0.23.1",
- "bytes 1.12.1",
- "cargo-packager-updater",
- "chrono",
- "directories",
- "emojis",
- "freya",
- "freya-core",
- "freya-skia-safe",
- "freya-testing",
- "freya-winit",
- "futures-util",
- "image",
- "inventory",
- "mimalloc",
- "notify",
- "oneclient_auth",
- "oneclient_cli",
- "oneclient_cluster",
- "oneclient_common",
- "oneclient_content",
- "oneclient_core",
- "oneclient_db",
- "oneclient_events",
- "oneclient_java",
- "oneclient_macro",
- "oneclient_mc",
- "oneclient_net",
- "oneclient_polyplus",
- "oneclient_protocol",
- "plusrenderer",
- "polyio",
- "pulldown-cmark",
- "regex",
- "rfd",
- "rust-embed",
- "serde",
- "serde_json",
- "sys-locale",
- "sysinfo",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "url",
- "uuid 1.26.1",
- "windows",
- "winresource",
- "zbus",
-]
-
-[[package]]
 name = "oneclient_auth"
 version = "2.16.1"
 dependencies = [
@@ -7280,6 +7223,63 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5fed54709c5b3a53d09bb1c113ea4f5ceafd1e772ddcb0030a82e1d56c087b08"
 dependencies = [
  "new_debug_unreachable",
+]
+
+[[package]]
+name = "tenjinclient_app"
+version = "2.16.1"
+dependencies = [
+ "accesskit",
+ "anyhow",
+ "arboard",
+ "base64 0.23.1",
+ "bytes 1.12.1",
+ "cargo-packager-updater",
+ "chrono",
+ "directories",
+ "emojis",
+ "freya",
+ "freya-core",
+ "freya-skia-safe",
+ "freya-testing",
+ "freya-winit",
+ "futures-util",
+ "image",
+ "inventory",
+ "mimalloc",
+ "notify",
+ "oneclient_auth",
+ "oneclient_cli",
+ "oneclient_cluster",
+ "oneclient_common",
+ "oneclient_content",
+ "oneclient_core",
+ "oneclient_db",
+ "oneclient_events",
+ "oneclient_java",
+ "oneclient_macro",
+ "oneclient_mc",
+ "oneclient_net",
+ "oneclient_polyplus",
+ "oneclient_protocol",
+ "plusrenderer",
+ "polyio",
+ "pulldown-cmark",
+ "regex",
+ "rfd",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "sysinfo",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "url",
+ "uuid 1.26.1",
+ "windows",
+ "winresource",
+ "zbus",
 ]
 
 [[package]]

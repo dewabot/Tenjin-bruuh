@@ -1,5 +1,5 @@
 [package]
-name = "oneclient_app"
+name = "tenjinclient_app"
 description = "TENJIN CLIENT Freya App"
 version = { workspace = true }
 license = { workspace = true }

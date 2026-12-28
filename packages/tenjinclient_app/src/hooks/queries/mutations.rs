@@ -947,7 +947,7 @@ impl MutationCapability for ClusterMutation {
             ClusterAction::Batch(_) => unreachable!(),
         };
         tracing::debug!(
-            target: "oneclient_app::perf",
+            target: "tenjinclient_app::perf",
             ms = started.elapsed().as_millis() as u64,
             ok = result.is_ok(),
             "cluster action ran"
