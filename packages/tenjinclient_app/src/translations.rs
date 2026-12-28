@@ -76,10 +76,56 @@ pub fn subscribe() -> watch::Receiver<u64> {
     CHANGED.subscribe()
 }
 
+fn bundled_bytes(code: &str) -> Option<&'static [u8]> {
+    match code {
+        "ar_SA" => Some(include_bytes!("../lang/ar_sa.json")),
+        "bg_BG" => Some(include_bytes!("../lang/bg_bg.json")),
+        "cs_CZ" => Some(include_bytes!("../lang/cs_cz.json")),
+        "da_DK" => Some(include_bytes!("../lang/da_dk.json")),
+        "de_DE" => Some(include_bytes!("../lang/de_de.json")),
+        "el_GR" => Some(include_bytes!("../lang/el_gr.json")),
+        "es_ES" => Some(include_bytes!("../lang/es_es.json")),
+        "es_MX" => Some(include_bytes!("../lang/es_mx.json")),
+        "et_EE" => Some(include_bytes!("../lang/et_ee.json")),
+        "fi_FI" => Some(include_bytes!("../lang/fi_fi.json")),
+        "fil_PH" => Some(include_bytes!("../lang/fil_ph.json")),
+        "fr_FR" => Some(include_bytes!("../lang/fr_fr.json")),
+        "he_IL" => Some(include_bytes!("../lang/he_il.json")),
+        "hr_HR" => Some(include_bytes!("../lang/hr_hr.json")),
+        "hu_HU" => Some(include_bytes!("../lang/hu_hu.json")),
+        "id_ID" => Some(include_bytes!("../lang/id_id.json")),
+        "it_IT" => Some(include_bytes!("../lang/it_it.json")),
+        "ja_JP" => Some(include_bytes!("../lang/ja_jp.json")),
+        "ko_KR" => Some(include_bytes!("../lang/ko_kr.json")),
+        "lt_LT" => Some(include_bytes!("../lang/lt_lt.json")),
+        "lv_LV" => Some(include_bytes!("../lang/lv_lv.json")),
+        "nl_NL" => Some(include_bytes!("../lang/nl_nl.json")),
+        "no_NO" => Some(include_bytes!("../lang/no_no.json")),
+        "pl_PL" => Some(include_bytes!("../lang/pl_pl.json")),
+        "pt_BR" => Some(include_bytes!("../lang/pt_br.json")),
+        "pt_PT" => Some(include_bytes!("../lang/pt_pt.json")),
+        "ro_RO" => Some(include_bytes!("../lang/ro_ro.json")),
+        "ru_RU" => Some(include_bytes!("../lang/ru_ru.json")),
+        "sk_SK" => Some(include_bytes!("../lang/sk_sk.json")),
+        "sl_SI" => Some(include_bytes!("../lang/sl_si.json")),
+        "sr_SP" => Some(include_bytes!("../lang/sr_sp.json")),
+        "sv_SE" => Some(include_bytes!("../lang/sv_se.json")),
+        "th_TH" => Some(include_bytes!("../lang/th_th.json")),
+        "tr_TR" => Some(include_bytes!("../lang/tr_tr.json")),
+        "uk_UA" => Some(include_bytes!("../lang/uk_ua.json")),
+        "vi_VN" => Some(include_bytes!("../lang/vi_vn.json")),
+        "zh_CN" => Some(include_bytes!("../lang/zh_cn.json")),
+        "zh_TW" => Some(include_bytes!("../lang/zh_tw.json")),
+        _ => None,
+    }
+}
+
 pub fn available() -> Vec<String> {
     let mut langs = AVAILABLE.read().unwrap_or_else(|e| e.into_inner()).clone();
-    if !langs.iter().any(|c| c == "id_ID") {
-        langs.push("id_ID".to_owned());
+    for &(code, _, _) in NAMES {
+        if !langs.iter().any(|c| c == code) {
+            langs.push(code.to_owned());
+        }
     }
     langs
 }
@@ -186,7 +232,7 @@ async fn refresh(client: &RequestClient) -> anyhow::Result<()> {
     let Some(code) = WANTED.read().unwrap_or_else(|e| e.into_inner()).clone() else {
         return Ok(());
     };
-    if code == "id_ID" {
+    if bundled_bytes(&code).is_some() {
         return Ok(());
     }
     let Some(path) = manifest.files.get(&code) else {
@@ -230,13 +276,15 @@ fn notify_changed() {
 }
 
 fn install_cached(code: Option<&str>) {
-    let table = match code {
-        Some("id_ID") => parse_translations(include_bytes!("../lang/id_id.json")),
-        _ => code
-            .and_then(newest_cached)
-            .and_then(|path| std::fs::read(path).ok())
-            .and_then(|bytes| parse_translations(&bytes)),
-    };
+    let table = code.and_then(|c| {
+        if let Some(bytes) = bundled_bytes(c) {
+            parse_translations(bytes)
+        } else {
+            newest_cached(c)
+                .and_then(|path| std::fs::read(path).ok())
+                .and_then(|bytes| parse_translations(&bytes))
+        }
+    });
     i18n::install(table);
     notify_changed();
     sync_discord_strings();
