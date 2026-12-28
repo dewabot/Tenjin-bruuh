@@ -77,7 +77,11 @@ pub fn subscribe() -> watch::Receiver<u64> {
 }
 
 pub fn available() -> Vec<String> {
-    AVAILABLE.read().unwrap_or_else(|e| e.into_inner()).clone()
+    let mut langs = AVAILABLE.read().unwrap_or_else(|e| e.into_inner()).clone();
+    if !langs.iter().any(|c| c == "id_ID") {
+        langs.push("id_ID".to_owned());
+    }
+    langs
 }
 
 pub fn names(code: Option<&str>) -> (String, String) {
@@ -182,6 +186,9 @@ async fn refresh(client: &RequestClient) -> anyhow::Result<()> {
     let Some(code) = WANTED.read().unwrap_or_else(|e| e.into_inner()).clone() else {
         return Ok(());
     };
+    if code == "id_ID" {
+        return Ok(());
+    }
     let Some(path) = manifest.files.get(&code) else {
         return Ok(());
     };
@@ -223,10 +230,13 @@ fn notify_changed() {
 }
 
 fn install_cached(code: Option<&str>) {
-    let table = code
-        .and_then(newest_cached)
-        .and_then(|path| std::fs::read(path).ok())
-        .and_then(|bytes| parse_translations(&bytes));
+    let table = match code {
+        Some("id_ID") => parse_translations(include_bytes!("../lang/id_id.json")),
+        _ => code
+            .and_then(newest_cached)
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|bytes| parse_translations(&bytes)),
+    };
     i18n::install(table);
     notify_changed();
     sync_discord_strings();
