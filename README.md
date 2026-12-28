@@ -1,108 +1,70 @@
 <div align="center">
 
-<img src=".github/media/RepoBanner.png" alt="Repository Banner" />
+<img src=".github/media/TenjinBanner.png" alt="TENJIN CLIENT Banner" width="680" />
 
-# OneClient  |  OneLauncher
-The monorepo containing the code for OneLauncher, OneClient, and their core backend.
+<br />
 
-OneClient is a Minecraft client featuring fully 100% open-source components, offering many packaged and pre-configured mods in one click.
+<img src=".github/media/TenjinIcon.png" alt="TENJIN CLIENT Icon" width="96" />
+
+# TENJIN CLIENT
+
+**By kato nishio**
+
+Minecraft: Java Edition client & launcher dengan dukungan **Offline Account**, **Custom Offline Skin**, **Custom App Logo**, dan **Discord Rich Presence** — dibangun di atas base open-source.
+
+[![Latest Release](https://img.shields.io/github/v/release/dewabot/Tenjin-bruuh?style=for-the-badge&label=Download%20Release)](https://github.com/dewabot/Tenjin-bruuh/releases/latest)
+[![All Releases](https://img.shields.io/badge/GitHub-Releases-blue?style=for-the-badge)](https://github.com/dewabot/Tenjin-bruuh/releases)
 
 </div>
 
-## Installing
+---
 
-You can install the latest release of OneClient from our website: [https://polyfrost.org/projects/oneclient](https://polyfrost.org/projects/oneclient)
-as well as our [GitHub releases](https://github.com/Polyfrost/OneLauncher/releases/latest).
+## Download & Install
 
-| Windows (x86_64 & ARM64) | macOS (Intel & Apple Silicon) | Linux (x86_64)                                          |
-|--------------------------|-------------------------------|---------------------------------------------------------|
-| Installer 🔄      | DMG 🔄                        | AppImage 🔄                                             |
-|                  | App Bundle 🔄                 | DEB                                                     |
-|                  |                               | RPM                                                     |
-|                  |                               | *[RPM (COPR)](https://copr.fedorainfracloud.org/coprs/polyfrost/OneClient/) 🔄 |
-|                  |                               | [AUR](https://aur.archlinux.org/packages/oneclient-bin)|
-|                  |                               | Flatpak|
+Unduh installer Windows (`.exe`) langsung dari halaman GitHub Releases:
 
-> 🔄 = Has support for autoupdating built-in
+- **Latest Release:** [https://github.com/dewabot/Tenjin-bruuh/releases/latest](https://github.com/dewabot/Tenjin-bruuh/releases/latest)
+- **Semua Rilis:** [https://github.com/dewabot/Tenjin-bruuh/releases](https://github.com/dewabot/Tenjin-bruuh/releases)
 
-<details>
+> Jalankan `tenjinclient_app_2.16.1_x64-setup.exe` untuk menginstal TENJIN CLIENT di Windows (x64).
 
-<summary><h3>Flatpak Installation</h3></summary>
+---
 
-On most big distros, you can just double-click the .flatpak file to install it. You can also:
-1. First, navigate to the folder the .flatpak was downloaded in: (e.g. Downloads)
-```
-cd Downloads
-```
-2. You can then install the package: (change filename with the one you downloaded)
-```
-flatpak install ./OneClient_2.11.0_linux_x86_64.flatpak 
-```
-</details>
-<details>
+## Fitur Utama
 
-<summary><h3>COPR Installation</h3></summary>
+- **Offline Mode Tanpa Syarat Akun Microsoft** — Tambah dan mainkan akun offline langsung saat onboarding maupun di **Settings → Accounts**.
+- **Custom Skin untuk Akun Offline** — Ubah skin lewat file `.png` (upload atau drag & drop), URL gambar, atau salin skin dari username Minecraft di menu **Wardrobe**. Skin tampil di preview 3D launcher dan otomatis diterapkan in-game via resource pack.
+- **Custom App Logo & Branding** — Menggunakan logo **TENJIN CLIENT** di taskbar, jendela, system tray, navbar, dan judul window Minecraft. Bisa dikustomisasi kapan saja di **Settings → Launcher Settings → App Logo**.
+- **Discord Rich Presence** — Terhubung dengan Discord Rich Presence **TENJIN CLIENT** (dan dapat diganti Application ID-nya di **Settings → Launcher Settings**).
+- **Update Notifier Aman** — Mengecek rilis terbaru di `dewabot/Tenjin-bruuh` dan menampilkan pop-up pemberitahuan tanpa menimpa instalasi secara paksa.
 
-On supported distributions (RHEL, Fedora, etc.), you can make use of the Fedora COPR instead of using the AppImage or manually installing the RPM file.
-1. First, you have to enable the repository:
-```
-sudo dnf copr enable polyfrost/OneClient
-```
-2. You can then install the package:
-```
-sudo dnf install oneclient-bin
-```
+---
 
-</details>
-
-## Contributing
-
-We welcome contributions! Please read our [contributing guidelines](CONTRIBUTING.md) before getting started.
-
+## Building from Source
 
 ### Requirements
 
-The project targets **Rust 1.97** or later. You can install Rust via [rustup](https://rustup.rs/).
+- **Rust** `1.97` atau lebih baru ([rustup](https://rustup.rs/))
+- **Visual Studio Build Tools** (Desktop development with C++) untuk Windows
+- **cargo-packager** (`cargo install cargo-packager --locked`) untuk membuat installer NSIS
 
-
-### Building & Running
+### Build & Package
 
 ```sh
-# Run the app
-cargo run -p oneclient_app
+# Check workspace
+cargo check -p oneclient_app
 
-# Build a release binary
+# Build binary release
 cargo build -p oneclient_app --release
+
+# Package Windows NSIS installer
+cargo packager --release -p oneclient_app --formats nsis
 ```
 
+---
 
-### Packaging / Releasing
+<div align="center">
 
-Installers are produced with [**cargo-packager**](https://github.com/crabnebula-dev/cargo-packager)
-(the standalone bundler spun out of the Tauri bundler). Config lives in
-[`packages/oneclient_app/Cargo.toml`](./packages/oneclient_app/Cargo.toml) under
-`[package.metadata.packager]`.
+**TENJIN CLIENT — By kato nishio**
 
-```sh
-cargo install cargo-packager --locked
-
-# Build the binary, then bundle it for the current OS:
-cargo build --release -p oneclient_app
-cargo packager --release -p oneclient_app --formats <targets>
-#   Windows: nsis      macOS: app,dmg      Linux: deb,appimage
-```
-
-
-### Versioning
-
-The workspace shares a single version, defined in the root [`Cargo.toml`](./Cargo.toml) under `[workspace.package]`.
-
-Versions and release notes come from [Knope](https://knope.tech) change files in [`.changeset/`](./.changeset).
-Add one per user-facing change with `knope document-change` (installed via `cargo install knope`). The
-`OneClient Release Build` workflow consumes them, bumps the version, writes [`CHANGELOG.md`](./CHANGELOG.md),
-and uses the new entry as the GitHub release body, which is what the launcher's changelog page shows.
-
-
-## Code signing
-
-This program uses free code signing provided by [SignPath.io](https://signpath.io?utm_source=foundation&utm_medium=github&utm_campaign=0install), and a certificate by the [SignPath Foundation](https://signpath.org?utm_source=foundation&utm_medium=github&utm_campaign=0install). We thank them very much to their contributions to OSS software!
+</div>
