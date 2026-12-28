@@ -1,5 +1,5 @@
 use freya::query::{Query, QueryCapability, UseQuery, use_query};
-use oneclient_core::{ChangelogEntry, LauncherError, fetch_changelog};
+use oneclient_core::{ChangelogEntry, LauncherError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ChangelogQuery;
@@ -10,9 +10,37 @@ impl QueryCapability for ChangelogQuery {
     type Keys = ();
 
     async fn run(&self, _keys: &Self::Keys) -> Result<Self::Ok, Self::Err> {
-        let state = crate::launcher::state()?;
-        fetch_changelog(&state.services.requester).await
+        Ok(tenjin_changelogs())
     }
+}
+
+fn tenjin_changelogs() -> Vec<ChangelogEntry> {
+    vec![
+        ChangelogEntry {
+            version: "2.16.5".to_owned(),
+            body: "### Changes\n- Replaced upstream OneClient changelogs with dedicated **TENJIN CLIENT** changelogs from the very first release\n- All changelog entries are now bundled locally and available offline".to_owned(),
+        },
+        ChangelogEntry {
+            version: "2.16.4".to_owned(),
+            body: "### Fixes\n- Fixed game launch failing with `offline mode requires at least one Microsoft account to be signed in` — offline accounts now launch directly without requiring any Microsoft account".to_owned(),
+        },
+        ChangelogEntry {
+            version: "2.16.3".to_owned(),
+            body: "### Features\n- Bundled 100% local translations (2,855 keys each) for all **38 languages** in **Settings → Language**, working both online and offline".to_owned(),
+        },
+        ChangelogEntry {
+            version: "2.16.2".to_owned(),
+            body: "### Features\n- Added full **Bahasa Indonesia (`id_ID`)** translation support\n- Tested and verified live automatic updates from `v2.16.1`".to_owned(),
+        },
+        ChangelogEntry {
+            version: "2.16.1".to_owned(),
+            body: "### Branding & Infrastructure\n- Renamed app package and folder to `tenjinclient_app` (`TENJIN CLIENT`)\n- Configured automatic GitHub Release self-updater targeting `dewabot/Tenjin-bruuh`\n- Updated Discord Rich Presence with TENJIN CLIENT Application ID (`1556283444915609711`)\n- Updated app icons, taskbar/shortcut icons, and `README.md` with TENJIN CLIENT branding".to_owned(),
+        },
+        ChangelogEntry {
+            version: "2.16.0".to_owned(),
+            body: "### Initial TENJIN CLIENT Release\n- Rebranded launcher to **TENJIN CLIENT** (*By kato nishio*)\n- Replaced Microsoft account requirement with **Offline Account** support\n- Added custom **Offline Skin** support in Wardrobe\n- Added custom TENJIN CLIENT logo, window branding, and NSIS Windows installer".to_owned(),
+        },
+    ]
 }
 
 pub fn use_changelog() -> UseQuery<ChangelogQuery> {
