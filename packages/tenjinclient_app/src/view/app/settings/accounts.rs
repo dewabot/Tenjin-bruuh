@@ -203,7 +203,7 @@ fn hero(
                                 .enabled(!msa_pending)
                                 .on_press(on_add_microsoft)
                                 .child(Icon::new(IconType::Globe01).size(16.))
-                                .text(t("oneclient.settings.accounts.add_account")),
+                                .text(t("oneclient.settings.accounts.add_microsoft")),
                         )
                         .child(
                             Button::new()

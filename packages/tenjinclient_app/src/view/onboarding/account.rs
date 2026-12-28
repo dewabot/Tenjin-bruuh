@@ -144,7 +144,7 @@ fn sign_in_card(
                 .cross_align(Alignment::Center)
                 .child(
                     TextInput::new(offline_username)
-                        .placeholder(t("oneclient.settings.accounts.offline.placeholder"))
+                        .placeholder(t("oneclient.settings.accounts.offline.username_placeholder"))
                         .width(Size::px(220.)),
                 )
                 .child(
