@@ -2853,5 +2853,15 @@
   "oneclient.wardrobe.type.emote": "emosi",
   "oneclient.wardrobe.wear.not_saved": "Mengenakan %s, tetapi tidak dapat disimpan ke perpustakaan Anda. %s",
   "oneclient.wardrobe.wear.wearing": "Mengenakan %s",
-  "oneclient.wardrobe.wear.wearing_done": "Mengenakan %s."
+  "oneclient.wardrobe.wear.wearing_done": "Mengenakan %s.",
+  "oneclient.settings.launcher.section.danger": "ZONA BAHAYA",
+  "oneclient.settings.launcher.self_destruct.title": "Self-Destruct",
+  "oneclient.settings.launcher.self_destruct.description": "Hapus TENJIN CLIENT dari komputer ini, dengan atau tanpa menyimpan data Anda.",
+  "oneclient.settings.launcher.self_destruct.button": "Self-Destruct",
+  "oneclient.settings.launcher.self_destruct.modal_title": "Self-Destruct TENJIN CLIENT",
+  "oneclient.settings.launcher.self_destruct.modal_subtitle": "Pilih cara menghapus TENJIN CLIENT dari perangkat ini:",
+  "oneclient.settings.launcher.self_destruct.option_full": "Hapus sepenuhnya (tanpa sisa apa pun)",
+  "oneclient.settings.launcher.self_destruct.option_full_desc": "Menghapus aplikasi, pintasan, serta seluruh world, mod, akun, dan pengaturan.",
+  "oneclient.settings.launcher.self_destruct.option_app": "Hapus aplikasi saja (data tetap aman)",
+  "oneclient.settings.launcher.self_destruct.option_app_desc": "Hanya menghapus aplikasi dan pintasan. World, mod, akun, dan pengaturan Anda tetap aman."
 }

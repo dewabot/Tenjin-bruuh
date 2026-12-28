@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.8".to_owned(),
+            body: "### Features\n- Added **Self-Destruct** in **Settings → Launcher settings** with two options:\n  1. **Delete completely (leave nothing behind)** — removes the app, shortcuts, and all worlds, mods, accounts, and settings\n  2. **Delete app only (keep data safe)** — removes only the app and shortcuts while keeping all data intact".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.7".to_owned(),
             body: "### Fixes\n- Fixed translation keys for the **Add Microsoft** button (`oneclient.settings.accounts.add_microsoft`) and offline username placeholder (`oneclient.settings.accounts.offline.username_placeholder`)".to_owned(),
         },

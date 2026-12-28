@@ -627,7 +627,7 @@
   "oneclient.cluster.bisect.banner.none.body": "Every mod was tested and none of them caused the problem. It may only happen sometimes, or come from something other than a mod.",
   "oneclient.cluster.bisect.banner.none.title": "No problem mod found",
   "oneclient.cluster.bisect.banner.pending": "%s will join the search after the next check.",
-  "oneclient.cluster.bisect.banner.removed":"%s left the cluster and was dropped from the search.",
+  "oneclient.cluster.bisect.banner.removed": "%s left the cluster and was dropped from the search.",
   "oneclient.cluster.bisect.banner.reset": "Start over",
   "oneclient.cluster.bisect.banner.reset.tooltip": "Forget every answer and search all mods again",
   "oneclient.cluster.bisect.banner.resolution": "These mods don't fit together this round, so some dependencies were picked loosely: %s",
@@ -2853,5 +2853,15 @@
   "oneclient.wardrobe.type.emote": "Emote",
   "oneclient.wardrobe.wear.not_saved": "Wearing %s, but it couldn't be saved to your library. %s",
   "oneclient.wardrobe.wear.wearing": "Wearing %s",
-  "oneclient.wardrobe.wear.wearing_done": "Wearing %s."
+  "oneclient.wardrobe.wear.wearing_done": "Wearing %s.",
+  "oneclient.settings.launcher.section.danger": "DANGER ZONE",
+  "oneclient.settings.launcher.self_destruct.title": "Self-Destruct",
+  "oneclient.settings.launcher.self_destruct.description": "Remove TENJIN CLIENT from this computer, with or without keeping your data.",
+  "oneclient.settings.launcher.self_destruct.button": "Self-Destruct",
+  "oneclient.settings.launcher.self_destruct.modal_title": "Self-Destruct TENJIN CLIENT",
+  "oneclient.settings.launcher.self_destruct.modal_subtitle": "Choose how you want to remove TENJIN CLIENT from this device:",
+  "oneclient.settings.launcher.self_destruct.option_full": "Delete completely (leave nothing behind)",
+  "oneclient.settings.launcher.self_destruct.option_full_desc": "Deletes the app, shortcuts, and all worlds, mods, accounts, and settings.",
+  "oneclient.settings.launcher.self_destruct.option_app": "Delete app only (keep data safe)",
+  "oneclient.settings.launcher.self_destruct.option_app_desc": "Deletes only the app and shortcuts. Your worlds, mods, accounts, and settings stay safe."
 }

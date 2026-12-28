@@ -87,6 +87,7 @@ impl Component for SettingsLauncher {
         });
 
         let mut first = use_state(|| true);
+        let mut show_self_destruct = use_state(|| false);
         use_side_effect(move || {
             let discord = *discord_rpc.read();
             let crash = *crash_reporting.read();
@@ -324,6 +325,20 @@ impl Component for SettingsLauncher {
                 "oneclient.settings.launcher.section.folders",
             )))
             .child(DataFolder.into_element())
+            .child(section_header(t(
+                "oneclient.settings.launcher.section.danger",
+            )))
+            .child(settings_row(
+                IconType::Trash01,
+                t("oneclient.settings.launcher.self_destruct.title"),
+                t("oneclient.settings.launcher.self_destruct.description"),
+                Button::new()
+                    .danger()
+                    .on_press(move |_| show_self_destruct.set(true))
+                    .child(Icon::new(IconType::Trash01).size(16.))
+                    .text(t("oneclient.settings.launcher.self_destruct.button")),
+            ))
+            .maybe_child(show_self_destruct.read().then(|| self_destruct_popup(show_self_destruct)))
             .into_element()
     }
 }
@@ -654,6 +669,185 @@ fn confirm_move(
                 .child(card),
         )
         .into_element()
+}
+
+fn self_destruct_popup(mut open: State<bool>) -> Element {
+    let card = rect()
+        .vertical()
+        .width(Size::px(480.))
+        .padding(Gaps::new_all(20.))
+        .spacing(16.)
+        .corner_radius(rounded(12.))
+        .background(colors::page_elevated())
+        .border(border_all_color(1., colors::component_border()))
+        .child(
+            rect()
+                .horizontal()
+                .spacing(10.)
+                .cross_align(Alignment::Center)
+                .child(
+                    Icon::new(IconType::AlertTriangle)
+                        .size(20.)
+                        .color(colors::danger()),
+                )
+                .child(
+                    label()
+                        .text(t("oneclient.settings.launcher.self_destruct.modal_title"))
+                        .font_size(text_size(18.))
+                        .font_weight(FontWeight::SEMI_BOLD)
+                        .color(colors::fg_primary()),
+                ),
+        )
+        .child(
+            label()
+                .text(t("oneclient.settings.launcher.self_destruct.modal_subtitle"))
+                .font_size(text_size(13.))
+                .max_lines(3)
+                .color(colors::fg_secondary()),
+        )
+        .child(
+            rect()
+                .vertical()
+                .width(Size::fill())
+                .spacing(10.)
+                .child(
+                    rect()
+                        .vertical()
+                        .width(Size::fill())
+                        .padding(Gaps::new_all(12.))
+                        .spacing(8.)
+                        .corner_radius(rounded(8.))
+                        .background(colors::component_bg())
+                        .border(border_all_color(1., colors::component_border()))
+                        .child(
+                            label()
+                                .text(t("oneclient.settings.launcher.self_destruct.option_full_desc"))
+                                .font_size(text_size(12.))
+                                .max_lines(3)
+                                .color(colors::fg_secondary()),
+                        )
+                        .child(
+                            Button::new()
+                                .danger()
+                                .width(Size::fill())
+                                .on_press(move |_| execute_self_destruct(true))
+                                .child(Icon::new(IconType::Trash01).size(16.))
+                                .text(t("oneclient.settings.launcher.self_destruct.option_full")),
+                        ),
+                )
+                .child(
+                    rect()
+                        .vertical()
+                        .width(Size::fill())
+                        .padding(Gaps::new_all(12.))
+                        .spacing(8.)
+                        .corner_radius(rounded(8.))
+                        .background(colors::component_bg())
+                        .border(border_all_color(1., colors::component_border()))
+                        .child(
+                            label()
+                                .text(t("oneclient.settings.launcher.self_destruct.option_app_desc"))
+                                .font_size(text_size(12.))
+                                .max_lines(3)
+                                .color(colors::fg_secondary()),
+                        )
+                        .child(
+                            Button::new()
+                                .secondary()
+                                .width(Size::fill())
+                                .on_press(move |_| execute_self_destruct(false))
+                                .child(Icon::new(IconType::Trash01).size(16.))
+                                .text(t("oneclient.settings.launcher.self_destruct.option_app")),
+                        ),
+                ),
+        )
+        .child(
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .main_align(Alignment::End)
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(move |_| open.set(false))
+                        .text(t("oneclient.common.cancel")),
+                ),
+        );
+
+    OverlayPopup::new()
+        .on_close(move |_| open.set(false))
+        .child(
+            rect()
+                .width(Size::window_percent(100.))
+                .height(Size::window_percent(100.))
+                .center()
+                .child(card),
+        )
+        .into_element()
+}
+
+fn execute_self_destruct(delete_data: bool) {
+    let exe_path = std::env::current_exe().ok();
+    let install_dir = exe_path.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
+    let data_path = oneclient_common::paths::data_dir().ok();
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+        let mut cmds = vec!["ping -n 3 127.0.0.1 >nul".to_owned()];
+
+        if let Some(ref dir) = install_dir {
+            let uninstaller = dir.join("uninstall.exe");
+            if uninstaller.is_file() {
+                cmds.push(format!("\"{}\" /S", uninstaller.display()));
+                cmds.push("ping -n 2 127.0.0.1 >nul".to_owned());
+            }
+            let dir_str = dir.display().to_string();
+            cmds.push(format!("if exist \"{dir_str}\" rmdir /S /Q \"{dir_str}\""));
+        }
+
+        if delete_data {
+            if let Some(ref dp) = data_path {
+                let dp_str = dp.display().to_string();
+                cmds.push(format!("if exist \"{dp_str}\" rmdir /S /Q \"{dp_str}\""));
+            }
+            cmds.push("if exist \"%APPDATA%\\Polyfrost\\OneClient\" rmdir /S /Q \"%APPDATA%\\Polyfrost\\OneClient\"".to_owned());
+            cmds.push("if exist \"%LOCALAPPDATA%\\TENJIN CLIENT\" rmdir /S /Q \"%LOCALAPPDATA%\\TENJIN CLIENT\"".to_owned());
+        }
+
+        let joined = cmds.join(" & ");
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", &joined])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Some(exe) = exe_path {
+            let _ = std::fs::remove_file(exe);
+        }
+        if delete_data {
+            if let Some(dp) = data_path {
+                let _ = std::fs::remove_dir_all(dp);
+            }
+        }
+    }
+
+    std::process::exit(0);
+}
+
+inventory::submit! {
+    SearchItem {
+        id: "launcher.self_destruct",
+        icon: IconType::Trash01,
+        title: "oneclient.settings.launcher.self_destruct.title",
+        description: "oneclient.settings.launcher.self_destruct.description",
+        keywords: &["self destruct", "uninstall", "delete", "remove", "wipe", "hapus"],
+        route: Route::SettingsLauncher {},
+    }
 }
 
 inventory::submit! {
