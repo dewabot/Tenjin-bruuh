@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.9".to_owned(),
+            body: "### Features\n- Added modpack & instance import support for **SKlauncher**, **TLauncher**, and **Dawn Launcher** under **Versions → Create / Import → Import from launcher** (auto-detected and browsable by folder)".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.8".to_owned(),
             body: "### Features\n- Added **Self-Destruct** in **Settings → Launcher settings** with two options:\n  1. **Delete completely (leave nothing behind)** — removes the app, shortcuts, and all worlds, mods, accounts, and settings\n  2. **Delete app only (keep data safe)** — removes only the app and shortcuts while keeping all data intact".to_owned(),
         },

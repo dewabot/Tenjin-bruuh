@@ -12,6 +12,7 @@ mod java;
 pub mod modrinth_app;
 pub mod prism;
 mod screen;
+pub mod vanilla_like;
 
 use std::path::{Path, PathBuf};
 
@@ -36,6 +37,9 @@ pub enum ExternalLauncher {
     PolyMc,
     MultiMc,
     ModrinthApp,
+    SkLauncher,
+    TLauncher,
+    DawnLauncher,
 }
 
 impl ExternalLauncher {
@@ -45,6 +49,9 @@ impl ExternalLauncher {
             Self::PolyMc => "polymc",
             Self::MultiMc => "multimc",
             Self::ModrinthApp => "modrinth_app",
+            Self::SkLauncher => "sklauncher",
+            Self::TLauncher => "tlauncher",
+            Self::DawnLauncher => "dawn_launcher",
         }
     }
 
@@ -54,6 +61,9 @@ impl ExternalLauncher {
             Self::PolyMc => "PolyMC",
             Self::MultiMc => "MultiMC",
             Self::ModrinthApp => "Modrinth App",
+            Self::SkLauncher => "SKlauncher",
+            Self::TLauncher => "TLauncher",
+            Self::DawnLauncher => "Dawn Launcher",
         }
     }
 }
@@ -182,6 +192,20 @@ pub async fn detect_all() -> Vec<ExternalDetection> {
         }
     }
 
+    for (launcher, root) in vanilla_like::default_roots() {
+        if found.iter().any(|d: &ExternalDetection| d.root == root && d.launcher == launcher) {
+            continue;
+        }
+        match vanilla_like::detect_at(launcher, &root).await {
+            Ok(Some(detection)) if !detection.instances.is_empty() => found.push(detection),
+            Ok(_) => {}
+            Err(err) => {
+                tracing::warn!(root = %root.display(), error = %err, "could not read {} install", launcher.display_name());
+                found.push(ExternalDetection::unreadable(launcher, root, &err));
+            }
+        }
+    }
+
     found
 }
 
@@ -193,6 +217,9 @@ pub async fn detect_folder(root: PathBuf) -> LauncherResult<Option<ExternalDetec
     }
     if let Some(launcher) = prism::looks_like_root(&root) {
         return prism::detect_at(launcher, &root).await;
+    }
+    if let Some(launcher) = vanilla_like::looks_like_root(&root) {
+        return vanilla_like::detect_at(launcher, &root).await;
     }
     Ok(None)
 }
