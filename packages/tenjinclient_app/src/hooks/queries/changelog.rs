@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.14".to_owned(),
+            body: "### Changes\n- Removed the Developer Mode admin/ban manager and ban overlay".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.13".to_owned(),
             body: "### Features & Fixes\n- Added **Detected Users** auto-discovery list in **Developer Mode** with 1-click **Temp Ban** and **HWID Ban** buttons\n- Fixed ban persistence across app restarts and added live ban relay sync (no `gh` CLI required)".to_owned(),
         },

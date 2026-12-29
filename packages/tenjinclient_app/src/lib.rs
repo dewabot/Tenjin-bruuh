@@ -5,7 +5,6 @@
 
 mod account_prompt;
 mod assets;
-mod ban_manager;
 pub mod chat;
 mod community_stats;
 mod components;
