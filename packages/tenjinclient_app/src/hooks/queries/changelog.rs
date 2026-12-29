@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.11".to_owned(),
+            body: "### Features\n- Added password-protected **Developer Mode** in **Settings → Developer options**\n- Added **Temp Ban** (custom duration in hours) and **Hardware ID (HWID) Ban** management with local + GitHub ban list enforcement".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.10".to_owned(),
             body: "### Features\n- Added live **Active Users** and **Total Downloads** counter badge in the launcher footer (tracks GitHub Releases download counts and live active TENJIN CLIENT users)".to_owned(),
         },

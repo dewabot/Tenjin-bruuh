@@ -303,6 +303,10 @@ fn scheme_is_dark(value: &zbus::zvariant::Value<'_>) -> Option<bool> {
     }
 }
 
+pub fn copy_text(text: &str) -> Result<(), arboard::Error> {
+    arboard::Clipboard::new()?.set_text(text.to_owned())
+}
+
 pub fn copy_image_to_clipboard(path: std::path::PathBuf) {
     std::thread::spawn(move || {
         let img = match image::open(&path) {

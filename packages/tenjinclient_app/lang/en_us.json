@@ -2865,5 +2865,18 @@
     "oneclient.settings.launcher.self_destruct.option_app":  "Delete app only (keep data safe)",
     "oneclient.settings.launcher.self_destruct.option_app_desc":  "Deletes only the app and shortcuts. Your worlds, mods, accounts, and settings stay safe.",
     "oneclient.app.stats.active_users":  "%s Online",
-    "oneclient.app.stats.downloads":  "%s Downloads"
+    "oneclient.app.stats.downloads":  "%s Downloads",
+    "oneclient.settings.developer.admin.locked_desc":  "Enter the developer password to access Temp Ban and Hardware ID Ban tools.",
+    "oneclient.settings.developer.admin.locked_title":  "Developer Mode Locked",
+    "oneclient.settings.developer.admin.hwid_ban":  "Hardware ID Ban",
+    "oneclient.settings.developer.admin.apply_ban":  "Ban Device",
+    "oneclient.settings.developer.admin.unlocked_title":  "Developer Ban Manager",
+    "oneclient.settings.developer.admin.lock":  "Lock",
+    "oneclient.settings.developer.admin.active_bans":  "ACTIVE BANS (%s)",
+    "oneclient.settings.developer.admin.password_placeholder":  "Enter developer password",
+    "oneclient.settings.developer.admin.unlock":  "Unlock",
+    "oneclient.settings.developer.admin.temp_ban":  "Temp Ban",
+    "oneclient.settings.developer.admin.wrong_password":  "Invalid password.",
+    "oneclient.settings.developer.admin.unban":  "Unban",
+    "oneclient.settings.developer.section.admin":  "DEVELOPER MODE (ADMIN)"
 }

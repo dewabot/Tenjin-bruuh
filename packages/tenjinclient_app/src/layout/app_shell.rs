@@ -8,8 +8,9 @@ use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::sampling_options::CubicResampler;
 
 use crate::Route;
+use crate::ban_manager::{self, BanEntry, BanKind, DEVELOPER_PASSWORD, hardware_id, now_unix_secs};
 use crate::community_stats::CommunityStats;
-use crate::components::Button;
+use crate::components::{Button, TextInput};
 use crate::components::{
     ART_PREVIEW_EDGE, AppNavbar, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon,
     IconType, OverlayPopup, accept_drop, copy_button, use_provide_home_stack, use_provide_lobby,
@@ -75,6 +76,7 @@ impl Component for AppShell {
         let game = use_game_snapshot();
 
         let mut stats = use_state(crate::community_stats::current);
+        let mut active_ban = use_state(ban_manager::current_active_ban);
         use_hook(move || {
             crate::community_stats::spawn_stats_tracker();
             let mut rx = crate::community_stats::subscribe();
@@ -82,6 +84,15 @@ impl Component for AppShell {
                 while rx.changed().await.is_ok() {
                     let next = *rx.borrow_and_update();
                     stats.set(next);
+                }
+            });
+
+            ban_manager::spawn_ban_checker();
+            let mut ban_rx = ban_manager::subscribe_active_ban();
+            spawn(async move {
+                while ban_rx.changed().await.is_ok() {
+                    let next = ban_rx.borrow_and_update().clone();
+                    active_ban.set(next);
                 }
             });
         });
@@ -163,7 +174,156 @@ impl Component for AppShell {
                             .color(colors::fg_secondary().with_a(150)),
                     ),
             )
+            .maybe_child(active_ban.read().clone().map(|ban| banned_overlay(ban)))
     }
+}
+
+fn banned_overlay(ban: BanEntry) -> Element {
+    let mut show_unlock = use_state(|| false);
+    let unlock_pw = use_state(String::new);
+    let mut unlock_err = use_state(|| false);
+
+    let hwid = hardware_id().to_owned();
+    let hwid_copy = hwid.clone();
+    let (title, subtitle) = match ban.kind {
+        BanKind::Hwid => (
+            "HARDWARE ID BANNED",
+            "Your device Hardware ID has been permanently banned from TENJIN CLIENT.".to_owned(),
+        ),
+        BanKind::Temp { expires_at } => {
+            let rem = expires_at.saturating_sub(now_unix_secs());
+            let hrs = rem / 3600;
+            let mins = (rem % 3600) / 60;
+            (
+                "TEMPORARILY BANNED",
+                format!("Your access to TENJIN CLIENT is temporarily suspended ({hrs}h {mins}m remaining)."),
+            )
+        }
+    };
+
+    rect()
+        .position(Position::new_absolute().top(0.).left(0.))
+        .width(Size::window_percent(100.))
+        .height(Size::window_percent(100.))
+        .layer(Layer::OverlayLevel(100))
+        .background(Color::from_argb(245, 12, 12, 16))
+        .center()
+        .child(
+            rect()
+                .vertical()
+                .width(Size::px(460.))
+                .padding(Gaps::new_all(24.))
+                .spacing(14.)
+                .corner_radius(rounded(14.))
+                .background(colors::page_elevated())
+                .border(border_all_color(1., colors::danger().with_a(160)))
+                .child(
+                    rect()
+                        .horizontal()
+                        .spacing(10.)
+                        .cross_align(Alignment::Center)
+                        .child(
+                            Icon::new(IconType::AlertTriangle)
+                                .size(22.)
+                                .color(colors::danger()),
+                        )
+                        .child(
+                            label()
+                                .text(title)
+                                .font_size(text_size(18.))
+                                .font_weight(FontWeight::BOLD)
+                                .color(colors::danger()),
+                        ),
+                )
+                .child(
+                    label()
+                        .text(subtitle)
+                        .font_size(text_size(13.))
+                        .max_lines(3)
+                        .color(colors::fg_primary()),
+                )
+                .maybe_child((!ban.reason.is_empty()).then(|| {
+                    label()
+                        .text(format!("Reason: {}", ban.reason))
+                        .font_size(text_size(12.))
+                        .max_lines(3)
+                        .color(colors::fg_secondary())
+                }))
+                .child(
+                    rect()
+                        .horizontal()
+                        .spacing(8.)
+                        .cross_align(Alignment::Center)
+                        .child(
+                            label()
+                                .text(format!("Hardware ID: {hwid}"))
+                                .font_size(text_size(12.))
+                                .color(colors::fg_secondary()),
+                        )
+                        .child(
+                            Button::new()
+                                .secondary()
+                                .on_press(move |_| {
+                                    let _ = crate::platform::copy_text(&hwid_copy);
+                                })
+                                .text("Copy HWID"),
+                        ),
+                )
+                .child(
+                    rect()
+                        .horizontal()
+                        .width(Size::fill())
+                        .main_align(Alignment::SpaceBetween)
+                        .child(
+                            Button::new()
+                                .secondary()
+                                .on_press(move |_| {
+                                    let next = !*show_unlock.peek();
+                                    show_unlock.set(next);
+                                })
+                                .text("Developer Unlock"),
+                        )
+                        .child(
+                            Button::new()
+                                .danger()
+                                .on_press(|_| std::process::exit(0))
+                                .text("Quit TENJIN CLIENT"),
+                        ),
+                )
+                .maybe_child(show_unlock.read().then(|| {
+                    rect()
+                        .horizontal()
+                        .spacing(8.)
+                        .cross_align(Alignment::Center)
+                        .child(
+                            TextInput::new(unlock_pw)
+                                .placeholder("Developer password")
+                                .width(Size::flex(1.0)),
+                        )
+                        .child(
+                            Button::new()
+                                .primary()
+                                .on_press(move |_| {
+                                    if unlock_pw.peek().trim() == DEVELOPER_PASSWORD {
+                                        let my_id = hardware_id().to_owned();
+                                        let _ = ban_manager::remove_ban(&my_id);
+                                        unlock_err.set(false);
+                                    } else {
+                                        unlock_err.set(true);
+                                    }
+                                })
+                                .text("Unban"),
+                        )
+                        .into_element()
+                }))
+                .maybe_child(unlock_err.read().then(|| {
+                    label()
+                        .text("Invalid developer password")
+                        .font_size(text_size(11.))
+                        .color(colors::danger())
+                })),
+        )
+        .into_element()
 }
 
 fn stats_pill(stats: CommunityStats) -> Element {

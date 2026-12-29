@@ -4,12 +4,17 @@ use oneclient_core::settings::{DEFAULT_LIVE_LOG_LINES, LauncherSettings};
 
 use super::settings_page;
 use crate::Route;
-use crate::components::{IconType, TextInput, link_button, toggle, validate_number};
+use crate::ban_manager::{
+    self, BanEntry, BanKind, DEVELOPER_PASSWORD, hardware_id, now_unix_secs,
+};
+use crate::components::{Button, Icon, IconType, TextInput, link_button, toggle, validate_number};
 use crate::hooks::{
     BROWSER_COMPAT_DEFAULT, use_browser_compat, use_dispatch, use_settings_snapshot,
 };
-use crate::i18n::t;
+use crate::i18n::{t, tf};
 use crate::layout::SearchItem;
+use crate::theme::{colors, rounded, text_size};
+use crate::ui::border_all_color;
 use crate::view::app::settings::{resettable, section_header, settings_row};
 use crate::view::console::open_log_console;
 
@@ -81,7 +86,15 @@ impl Component for SettingsDeveloper {
 
         let browser_compat = use_browser_compat();
 
+        let dev_unlocked = use_state(|| false);
+        let dev_password = use_state(String::new);
+        let dev_pw_error = use_state(|| false);
+
         settings_page()
+            .child(section_header(t(
+                "oneclient.settings.developer.section.admin",
+            )))
+            .child(developer_ban_section(dev_unlocked, dev_password, dev_pw_error))
             .child(section_header(t(
                 "oneclient.settings.developer.section.browser",
             )))
@@ -154,6 +167,366 @@ impl Component for SettingsDeveloper {
             ))
             .into_element()
     }
+}
+
+fn developer_ban_section(
+    mut unlocked: State<bool>,
+    mut password: State<String>,
+    mut pw_error: State<bool>,
+) -> Element {
+    if !*unlocked.read() {
+        let on_unlock = move |_| {
+            if password.peek().trim() == DEVELOPER_PASSWORD {
+                unlocked.set(true);
+                pw_error.set(false);
+                password.set(String::new());
+            } else {
+                pw_error.set(true);
+            }
+        };
+
+        return rect()
+            .vertical()
+            .width(Size::fill())
+            .padding(Gaps::new_all(16.))
+            .spacing(12.)
+            .corner_radius(rounded(10.))
+            .background(colors::page_elevated())
+            .border(border_all_color(1., colors::component_border()))
+            .child(
+                rect()
+                    .horizontal()
+                    .spacing(8.)
+                    .cross_align(Alignment::Center)
+                    .child(
+                        Icon::new(IconType::Sliders04)
+                            .size(16.)
+                            .color(colors::fg_primary()),
+                    )
+                    .child(
+                        label()
+                            .text(t("oneclient.settings.developer.admin.locked_title"))
+                            .font_size(text_size(14.))
+                            .font_weight(FontWeight::SEMI_BOLD)
+                            .color(colors::fg_primary()),
+                    ),
+            )
+            .child(
+                label()
+                    .text(t("oneclient.settings.developer.admin.locked_desc"))
+                    .font_size(text_size(12.))
+                    .color(colors::fg_secondary()),
+            )
+            .child(
+                rect()
+                    .horizontal()
+                    .spacing(8.)
+                    .cross_align(Alignment::Center)
+                    .child(
+                        TextInput::new(password)
+                            .placeholder(t("oneclient.settings.developer.admin.password_placeholder"))
+                            .width(Size::px(240.)),
+                    )
+                    .child(
+                        Button::new()
+                            .primary()
+                            .on_press(on_unlock)
+                            .text(t("oneclient.settings.developer.admin.unlock")),
+                    ),
+            )
+            .maybe_child(pw_error.read().then(|| {
+                label()
+                    .text(t("oneclient.settings.developer.admin.wrong_password"))
+                    .font_size(text_size(12.))
+                    .color(colors::danger())
+            }))
+            .into_element();
+    }
+
+    let mut target_hwid = use_state(String::new);
+    let mut target_label = use_state(String::new);
+    let mut ban_reason = use_state(String::new);
+    let mut is_temp = use_state(|| true);
+    let temp_hours = use_state(|| "24".to_owned());
+    let mut status_msg = use_state(|| None::<String>);
+
+    let mut ban_list = use_state(ban_manager::current_ban_list);
+    use_hook(move || {
+        ban_manager::spawn_ban_checker();
+        let mut rx = ban_manager::subscribe_ban_list();
+        spawn(async move {
+            while rx.changed().await.is_ok() {
+                ban_list.set(rx.borrow_and_update().clone());
+            }
+        });
+    });
+
+    let my_hwid = hardware_id().to_owned();
+    let my_hwid_copy = my_hwid.clone();
+    let my_hwid_fill = my_hwid.clone();
+
+    let on_ban = move |_| {
+        let hwid = target_hwid.peek().trim().to_owned();
+        if hwid.is_empty() {
+            status_msg.set(Some("Enter a target Hardware ID (e.g. TJ-...)".to_owned()));
+            return;
+        }
+        let now = now_unix_secs();
+        let kind = if *is_temp.peek() {
+            let hours = temp_hours.peek().trim().parse::<u64>().unwrap_or(24).max(1);
+            BanKind::Temp {
+                expires_at: now + hours * 3600,
+            }
+        } else {
+            BanKind::Hwid
+        };
+        let entry = BanEntry {
+            hwid,
+            label: target_label.peek().trim().to_owned(),
+            kind,
+            reason: ban_reason.peek().trim().to_owned(),
+            banned_at: now,
+        };
+        let updated = ban_manager::add_or_update_ban(entry);
+        target_hwid.set(String::new());
+        target_label.set(String::new());
+        ban_reason.set(String::new());
+        status_msg.set(Some("Ban applied locally. Syncing to GitHub...".to_owned()));
+        spawn(async move {
+            match ban_manager::publish_bans_to_github(updated).await {
+                Ok(msg) => status_msg.set(Some(msg)),
+                Err(err) => status_msg.set(Some(format!("Saved locally (GitHub sync skipped: {err})"))),
+            }
+        });
+    };
+
+    let on_publish = move |_| {
+        let current = ban_manager::current_ban_list();
+        status_msg.set(Some("Publishing ban list to GitHub...".to_owned()));
+        spawn(async move {
+            match ban_manager::publish_bans_to_github(current).await {
+                Ok(msg) => status_msg.set(Some(msg)),
+                Err(err) => status_msg.set(Some(format!("GitHub sync failed: {err}"))),
+            }
+        });
+    };
+
+    let current_bans = ban_list.read().bans.clone();
+    let temp_selected = *is_temp.read();
+
+    rect()
+        .vertical()
+        .width(Size::fill())
+        .padding(Gaps::new_all(16.))
+        .spacing(12.)
+        .corner_radius(rounded(10.))
+        .background(colors::page_elevated())
+        .border(border_all_color(1., colors::component_border()))
+        .child(
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .main_align(Alignment::SpaceBetween)
+                .cross_align(Alignment::Center)
+                .child(
+                    label()
+                        .text(t("oneclient.settings.developer.admin.unlocked_title"))
+                        .font_size(text_size(15.))
+                        .font_weight(FontWeight::SEMI_BOLD)
+                        .color(colors::fg_primary()),
+                    )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(move |_| unlocked.set(false))
+                        .text(t("oneclient.settings.developer.admin.lock")),
+                ),
+        )
+        .child(
+            rect()
+                .horizontal()
+                .spacing(8.)
+                .cross_align(Alignment::Center)
+                .child(
+                    label()
+                        .text(format!("Your HWID: {my_hwid}"))
+                        .font_size(text_size(12.))
+                        .color(colors::fg_secondary()),
+                )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(move |_| {
+                            let _ = crate::platform::copy_text(&my_hwid_copy);
+                        })
+                        .text(t("oneclient.common.copy")),
+                )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(move |_| {
+                            target_hwid.set(my_hwid_fill.clone());
+                        })
+                        .text("Use this HWID"),
+                ),
+        )
+        .child(
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .spacing(8.)
+                .child(
+                    TextInput::new(target_hwid)
+                        .placeholder("Target Hardware ID (TJ-...)")
+                        .width(Size::px(220.)),
+                )
+                .child(
+                    TextInput::new(target_label)
+                        .placeholder("Username / Note (optional)")
+                        .width(Size::px(180.)),
+                ),
+        )
+        .child(
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .spacing(8.)
+                .cross_align(Alignment::Center)
+                .child(
+                    if temp_selected {
+                        Button::new().primary()
+                    } else {
+                        Button::new().secondary()
+                    }
+                    .on_press(move |_| is_temp.set(true))
+                    .text(t("oneclient.settings.developer.admin.temp_ban")),
+                )
+                .child(
+                    if !temp_selected {
+                        Button::new().danger()
+                    } else {
+                        Button::new().secondary()
+                    }
+                    .on_press(move |_| is_temp.set(false))
+                    .text(t("oneclient.settings.developer.admin.hwid_ban")),
+                )
+                .maybe_child(temp_selected.then(|| {
+                    TextInput::new(temp_hours)
+                        .placeholder("Hours")
+                        .on_validate(validate_number)
+                        .width(Size::px(90.))
+                }))
+                .maybe_child(temp_selected.then(|| {
+                    label()
+                        .text("hours")
+                        .font_size(text_size(12.))
+                        .color(colors::fg_secondary())
+                })),
+        )
+        .child(
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .spacing(8.)
+                .child(
+                    TextInput::new(ban_reason)
+                        .placeholder("Ban reason (optional)")
+                        .width(Size::flex(1.0)),
+                )
+                .child(
+                    Button::new()
+                        .danger()
+                        .on_press(on_ban)
+                        .child(Icon::new(IconType::AlertTriangle).size(15.))
+                        .text(t("oneclient.settings.developer.admin.apply_ban")),
+                )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(on_publish)
+                        .text("Publish to GitHub"),
+                ),
+        )
+        .maybe_child(status_msg.read().as_ref().map(|msg| {
+            label()
+                .text(msg.clone())
+                .font_size(text_size(12.))
+                .color(colors::fg_secondary())
+        }))
+        .child(
+            label()
+                .text(tf(
+                    "oneclient.settings.developer.admin.active_bans",
+                    &[&current_bans.len().to_string()],
+                ))
+                .font_size(text_size(12.))
+                .font_weight(FontWeight::SEMI_BOLD)
+                .color(colors::fg_primary()),
+        )
+        .children(current_bans.into_iter().map(|entry| {
+            let hwid_for_unban = entry.hwid.clone();
+            let kind_text = match entry.kind {
+                BanKind::Hwid => "HWID Ban (Permanent)".to_owned(),
+                BanKind::Temp { expires_at } => {
+                    let rem = expires_at.saturating_sub(now_unix_secs());
+                    if rem == 0 {
+                        "Temp Ban (Expired)".to_owned()
+                    } else {
+                        let hrs = rem / 3600;
+                        let mins = (rem % 3600) / 60;
+                        format!("Temp Ban ({hrs}h {mins}m left)")
+                    }
+                }
+            };
+            let title = if entry.label.is_empty() {
+                format!("{} — {}", entry.hwid, kind_text)
+            } else {
+                format!("{} ({}) — {}", entry.label, entry.hwid, kind_text)
+            };
+
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .padding(Gaps::new_symmetric(8., 12.))
+                .main_align(Alignment::SpaceBetween)
+                .cross_align(Alignment::Center)
+                .corner_radius(rounded(8.))
+                .background(colors::component_bg())
+                .child(
+                    rect()
+                        .vertical()
+                        .spacing(2.)
+                        .child(
+                            label()
+                                .text(title)
+                                .font_size(text_size(12.))
+                                .color(colors::fg_primary()),
+                        )
+                        .maybe_child((!entry.reason.is_empty()).then(|| {
+                            label()
+                                .text(format!("Reason: {}", entry.reason))
+                                .font_size(text_size(11.))
+                                .color(colors::fg_secondary())
+                        })),
+                )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(move |_| {
+                            let updated = ban_manager::remove_ban(&hwid_for_unban);
+                            status_msg.set(Some("Unbanned locally. Syncing to GitHub...".to_owned()));
+                            spawn(async move {
+                                match ban_manager::publish_bans_to_github(updated).await {
+                                    Ok(msg) => status_msg.set(Some(msg)),
+                                    Err(err) => status_msg.set(Some(format!("Unbanned locally ({err})"))),
+                                }
+                            });
+                        })
+                        .text(t("oneclient.settings.developer.admin.unban")),
+                )
+                .into_element()
+        }))
+        .into_element()
 }
 
 inventory::submit! {

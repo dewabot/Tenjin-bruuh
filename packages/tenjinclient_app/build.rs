@@ -2,13 +2,20 @@ fn main() {
     #[cfg(windows)]
     {
         let mut res = winresource::WindowsResource::new();
-        res.set_icon("icons/icon.ico");
+        if let Ok(toolkit_dir) = std::env::var("RC_TOOLKIT_DIR") {
+            res.set_toolkit_path(&toolkit_dir);
+        }
+        let icon_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("icons/icon.ico")
+            .to_string_lossy()
+            .replace('\\', "/");
+        res.set_icon(&icon_path);
 
         let version = env!("CARGO_PKG_VERSION");
         res.set("CompanyName", "Polyfrost Inc.");
         res.set("ProductName", "TENJIN CLIENT");
         res.set("FileDescription", "TENJIN CLIENT");
-        res.set("LegalCopyright", "© 2026 Polyfrost Inc.");
+        res.set("LegalCopyright", "(c) 2026 Polyfrost Inc.");
         res.set("OriginalFilename", "tenjinclient_app.exe");
         res.set("InternalName", "tenjinclient_app");
         res.set("FileVersion", version);
