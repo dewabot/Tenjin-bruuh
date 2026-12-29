@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.10".to_owned(),
+            body: "### Features\n- Added live **Active Users** and **Total Downloads** counter badge in the launcher footer (tracks GitHub Releases download counts and live active TENJIN CLIENT users)".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.9".to_owned(),
             body: "### Features\n- Added modpack & instance import support for **SKlauncher**, **TLauncher**, and **Dawn Launcher** under **Versions → Create / Import → Import from launcher** (auto-detected and browsable by folder)".to_owned(),
         },

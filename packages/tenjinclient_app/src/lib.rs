@@ -6,6 +6,7 @@
 mod account_prompt;
 mod assets;
 pub mod chat;
+mod community_stats;
 mod components;
 pub mod crash_report;
 pub mod disable;

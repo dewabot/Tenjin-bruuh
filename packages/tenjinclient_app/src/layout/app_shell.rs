@@ -8,6 +8,7 @@ use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::sampling_options::CubicResampler;
 
 use crate::Route;
+use crate::community_stats::CommunityStats;
 use crate::components::Button;
 use crate::components::{
     ART_PREVIEW_EDGE, AppNavbar, CodeBlock, CrashDialog, DynamicArt, FileDropOverlay, Icon,
@@ -29,6 +30,7 @@ use crate::hooks::{
     use_provide_datapack_world, use_splash, use_upload_log,
 };
 use crate::theme::{colors, rounded, text_size};
+use crate::ui::border_all_color;
 use crate::utils::home_cluster;
 use oneclient_events::LaunchStage;
 use std::collections::HashMap;
@@ -71,6 +73,18 @@ impl Component for AppShell {
         let dropped_modpacks = use_state(Vec::<PathBuf>::new);
 
         let game = use_game_snapshot();
+
+        let mut stats = use_state(crate::community_stats::current);
+        use_hook(move || {
+            crate::community_stats::spawn_stats_tracker();
+            let mut rx = crate::community_stats::subscribe();
+            spawn(async move {
+                while rx.changed().await.is_ok() {
+                    let next = *rx.borrow_and_update();
+                    stats.set(next);
+                }
+            });
+        });
 
         let running_cluster = game
             .stages
@@ -138,6 +152,10 @@ impl Component for AppShell {
                 rect()
                     .position(Position::new_absolute().bottom(10.).right(16.))
                     .layer(Layer::OverlayLevel(1))
+                    .horizontal()
+                    .cross_align(Alignment::Center)
+                    .spacing(12.)
+                    .child(stats_pill(*stats.read()))
                     .child(
                         label()
                             .text("By kato nishio")
@@ -146,6 +164,52 @@ impl Component for AppShell {
                     ),
             )
     }
+}
+
+fn stats_pill(stats: CommunityStats) -> Element {
+    let active_text = match stats.active_users {
+        Some(n) => tf("oneclient.app.stats.active_users", &[&n.to_string()]),
+        None => tf("oneclient.app.stats.active_users", &[&"..."]),
+    };
+    let downloads_text = match stats.downloads {
+        Some(n) => tf("oneclient.app.stats.downloads", &[&n.to_string()]),
+        None => tf("oneclient.app.stats.downloads", &[&"..."]),
+    };
+
+    rect()
+        .horizontal()
+        .cross_align(Alignment::Center)
+        .spacing(8.)
+        .padding(Gaps::new_symmetric(4., 10.))
+        .corner_radius(rounded(999.))
+        .background(colors::page_elevated().with_a(200))
+        .border(border_all_color(1., colors::component_border().with_a(160)))
+        .child(
+            rect()
+                .width(Size::px(7.))
+                .height(Size::px(7.))
+                .corner_radius(rounded(999.))
+                .background(Color::from_rgb(74, 222, 128)),
+        )
+        .child(
+            label()
+                .text(active_text)
+                .font_size(text_size(11.))
+                .color(colors::fg_primary().with_a(220)),
+        )
+        .child(
+            label()
+                .text("•")
+                .font_size(text_size(11.))
+                .color(colors::fg_secondary().with_a(150)),
+        )
+        .child(
+            label()
+                .text(downloads_text)
+                .font_size(text_size(11.))
+                .color(colors::fg_secondary().with_a(220)),
+        )
+        .into_element()
 }
 
 pub fn hides_overlay(route: &Route) -> bool {
