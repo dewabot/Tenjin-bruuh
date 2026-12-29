@@ -12,10 +12,10 @@ fn main() {
         res.set_icon(&icon_path);
 
         let version = env!("CARGO_PKG_VERSION");
-        res.set("CompanyName", "Polyfrost Inc.");
+        res.set("CompanyName", "TENJIN CLIENT");
         res.set("ProductName", "TENJIN CLIENT");
-        res.set("FileDescription", "TENJIN CLIENT");
-        res.set("LegalCopyright", "(c) 2026 Polyfrost Inc.");
+        res.set("FileDescription", "TENJIN CLIENT Minecraft Launcher");
+        res.set("LegalCopyright", "(c) 2026 kato nishio");
         res.set("OriginalFilename", "tenjinclient_app.exe");
         res.set("InternalName", "tenjinclient_app");
         res.set("FileVersion", version);

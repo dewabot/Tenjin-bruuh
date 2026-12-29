@@ -791,49 +791,34 @@ fn execute_self_destruct(delete_data: bool) {
     let install_dir = exe_path.as_ref().and_then(|p| p.parent().map(Path::to_path_buf));
     let data_path = oneclient_common::paths::data_dir().ok();
 
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-        let mut cmds = vec!["ping -n 3 127.0.0.1 >nul".to_owned()];
-
-        if let Some(ref dir) = install_dir {
-            let uninstaller = dir.join("uninstall.exe");
-            if uninstaller.is_file() {
-                cmds.push(format!("\"{}\" /S", uninstaller.display()));
-                cmds.push("ping -n 2 127.0.0.1 >nul".to_owned());
-            }
-            let dir_str = dir.display().to_string();
-            cmds.push(format!("if exist \"{dir_str}\" rmdir /S /Q \"{dir_str}\""));
+    if delete_data {
+        if let Some(ref dp) = data_path {
+            let _ = std::fs::remove_dir_all(dp);
         }
-
-        if delete_data {
-            if let Some(ref dp) = data_path {
-                let dp_str = dp.display().to_string();
-                cmds.push(format!("if exist \"{dp_str}\" rmdir /S /Q \"{dp_str}\""));
+        if let Some(roaming) = std::env::var_os("APPDATA").map(PathBuf::from) {
+            let legacy = roaming.join("Polyfrost").join("OneClient");
+            if legacy.is_dir() {
+                let _ = std::fs::remove_dir_all(legacy);
             }
-            cmds.push("if exist \"%APPDATA%\\Polyfrost\\OneClient\" rmdir /S /Q \"%APPDATA%\\Polyfrost\\OneClient\"".to_owned());
-            cmds.push("if exist \"%LOCALAPPDATA%\\TENJIN CLIENT\" rmdir /S /Q \"%LOCALAPPDATA%\\TENJIN CLIENT\"".to_owned());
         }
-
-        let joined = cmds.join(" & ");
-        let _ = std::process::Command::new("cmd")
-            .args(["/C", &joined])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+        if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
+            let app_local = local.join("TENJIN CLIENT");
+            if app_local.is_dir() {
+                let _ = std::fs::remove_dir_all(app_local);
+            }
+        }
     }
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        if let Some(exe) = exe_path {
-            let _ = std::fs::remove_file(exe);
+    if let Some(ref dir) = install_dir {
+        let uninstaller = dir.join("uninstall.exe");
+        if uninstaller.is_file() {
+            let _ = std::process::Command::new(&uninstaller).spawn();
+            std::process::exit(0);
         }
-        if delete_data {
-            if let Some(dp) = data_path {
-                let _ = std::fs::remove_dir_all(dp);
-            }
-        }
+    }
+
+    if let Some(exe) = exe_path {
+        let _ = std::fs::remove_file(exe);
     }
 
     std::process::exit(0);

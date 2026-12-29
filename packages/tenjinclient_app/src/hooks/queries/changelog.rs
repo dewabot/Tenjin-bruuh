@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.15".to_owned(),
+            body: "### Improvements\n- Replaced hidden `cmd.exe` self-destruct script with native Rust cleanup + standard uninstaller to eliminate antivirus false-positive heuristics\n- Updated Windows PE metadata and built with release optimization (`opt-level = 2`, stripped symbols)".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.14".to_owned(),
             body: "### Changes\n- Removed the Developer Mode admin/ban manager and ban overlay".to_owned(),
         },
