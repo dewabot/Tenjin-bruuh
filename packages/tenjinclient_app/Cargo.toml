@@ -140,6 +140,7 @@ digest-algorithm = "sha256"
 timestamp-url = "https://timestamp.digicert.com"
 
 [package.metadata.packager.nsis]
+compression = "zlib"
 installer-icon = "icons/icon.ico"
 header-image = "distribution/windows/nsis-header.bmp"
 sidebar-image = "distribution/windows/nsis-sidebar.bmp"

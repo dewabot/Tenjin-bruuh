@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.16".to_owned(),
+            body: "### Packaging\n- Switched NSIS installer compression from LZMA to `zlib` to reduce false-positive ML detections (`Program:Win32/Wacapew.C!ml`)\n- Added a clean Portable `.zip` release asset alongside the NSIS installer".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.15".to_owned(),
             body: "### Improvements\n- Replaced hidden `cmd.exe` self-destruct script with native Rust cleanup + standard uninstaller to eliminate antivirus false-positive heuristics\n- Updated Windows PE metadata and built with release optimization (`opt-level = 2`, stripped symbols)".to_owned(),
         },
