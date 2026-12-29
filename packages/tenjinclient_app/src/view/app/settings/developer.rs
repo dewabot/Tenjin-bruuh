@@ -182,6 +182,7 @@ fn developer_ban_section(
     let mut status_msg = use_state(|| None::<String>);
 
     let mut ban_list = use_state(ban_manager::current_ban_list);
+    let mut detected_users = use_state(ban_manager::current_detected_users);
     use_hook(move || {
         ban_manager::spawn_ban_checker();
         let mut rx = ban_manager::subscribe_ban_list();
@@ -189,6 +190,16 @@ fn developer_ban_section(
             while rx.changed().await.is_ok() {
                 ban_list.set(rx.borrow_and_update().clone());
             }
+        });
+        let mut users_rx = ban_manager::subscribe_detected_users();
+        spawn(async move {
+            while users_rx.changed().await.is_ok() {
+                detected_users.set(users_rx.borrow_and_update().clone());
+            }
+        });
+        spawn(async move {
+            let users = ban_manager::refresh_detected_users_now().await;
+            detected_users.set(users);
         });
     });
 
@@ -287,15 +298,15 @@ fn developer_ban_section(
             reason: ban_reason.peek().trim().to_owned(),
             banned_at: now,
         };
-        let updated = ban_manager::add_or_update_ban(entry);
+        let _updated = ban_manager::add_or_update_ban(entry.clone());
         target_hwid.set(String::new());
         target_label.set(String::new());
         ban_reason.set(String::new());
-        status_msg.set(Some("Ban applied locally. Syncing to GitHub...".to_owned()));
+        status_msg.set(Some("Ban applied. Syncing live...".to_owned()));
         spawn(async move {
-            match ban_manager::publish_bans_to_github(updated).await {
+            match ban_manager::broadcast_ban_event(entry).await {
                 Ok(msg) => status_msg.set(Some(msg)),
-                Err(err) => status_msg.set(Some(format!("Saved locally (GitHub sync skipped: {err})"))),
+                Err(err) => status_msg.set(Some(err)),
             }
         });
     };
@@ -312,6 +323,7 @@ fn developer_ban_section(
     };
 
     let current_bans = ban_list.read().bans.clone();
+    let users_list = detected_users.read().clone();
     let temp_selected = *is_temp.read();
 
     rect()
@@ -378,12 +390,12 @@ fn developer_ban_section(
                 .child(
                     TextInput::new(target_hwid)
                         .placeholder("Target Hardware ID (TJ-...)")
-                        .width(Size::px(220.)),
+                        .width(Size::flex(1.2)),
                 )
                 .child(
                     TextInput::new(target_label)
                         .placeholder("Username / Note (optional)")
-                        .width(Size::px(180.)),
+                        .width(Size::flex(1.0)),
                 ),
         )
         .child(
@@ -454,6 +466,126 @@ fn developer_ban_section(
                 .color(colors::fg_secondary())
         }))
         .child(
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .main_align(Alignment::SpaceBetween)
+                .cross_align(Alignment::Center)
+                .child(
+                    label()
+                        .text(format!("DETECTED USERS ({})", users_list.len()))
+                        .font_size(text_size(12.))
+                        .font_weight(FontWeight::SEMI_BOLD)
+                        .color(colors::fg_primary()),
+                )
+                .child(
+                    Button::new()
+                        .secondary()
+                        .on_press(move |_| {
+                            spawn(async move {
+                                let users = ban_manager::refresh_detected_users_now().await;
+                                detected_users.set(users);
+                            });
+                        })
+                        .text(t("oneclient.common.refresh")),
+                ),
+        )
+        .children(users_list.into_iter().map(|user| {
+            let is_self = user.hwid.eq_ignore_ascii_case(&my_hwid);
+            let hwid_temp = user.hwid.clone();
+            let user_temp = user.username.clone();
+            let hwid_perm = user.hwid.clone();
+            let user_perm = user.username.clone();
+            let tag = if is_self { " (This PC)" } else { "" };
+            let already_banned = current_bans
+                .iter()
+                .any(|b| b.hwid.eq_ignore_ascii_case(&user.hwid));
+
+            rect()
+                .horizontal()
+                .width(Size::fill())
+                .padding(Gaps::new_symmetric(8., 12.))
+                .main_align(Alignment::SpaceBetween)
+                .cross_align(Alignment::Center)
+                .corner_radius(rounded(8.))
+                .background(colors::component_bg())
+                .child(
+                    rect()
+                        .vertical()
+                        .spacing(2.)
+                        .child(
+                            label()
+                                .text(format!("{}{}  •  v{}", user.username, tag, user.version))
+                                .font_size(text_size(12.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .color(colors::fg_primary()),
+                        )
+                        .child(
+                            label()
+                                .text(user.hwid.clone())
+                                .font_size(text_size(11.))
+                                .color(colors::fg_secondary()),
+                        ),
+                )
+                .child(
+                    rect()
+                        .horizontal()
+                        .spacing(6.)
+                        .child(
+                            Button::new()
+                                .secondary()
+                                .enabled(!already_banned)
+                                .on_press(move |_| {
+                                    let now = now_unix_secs();
+                                    let hours = temp_hours.peek().trim().parse::<u64>().unwrap_or(24).max(1);
+                                    let entry = BanEntry {
+                                        hwid: hwid_temp.clone(),
+                                        label: user_temp.clone(),
+                                        kind: BanKind::Temp {
+                                            expires_at: now + hours * 3600,
+                                        },
+                                        reason: ban_reason.peek().trim().to_owned(),
+                                        banned_at: now,
+                                    };
+                                    let _ = ban_manager::add_or_update_ban(entry.clone());
+                                    status_msg.set(Some(format!("Temp banned {}. Syncing live...", user_temp)));
+                                    spawn(async move {
+                                        match ban_manager::broadcast_ban_event(entry).await {
+                                            Ok(msg) => status_msg.set(Some(msg)),
+                                            Err(err) => status_msg.set(Some(err)),
+                                        }
+                                    });
+                                })
+                                .text("Temp Ban"),
+                        )
+                        .child(
+                            Button::new()
+                                .danger()
+                                .enabled(!already_banned)
+                                .on_press(move |_| {
+                                    let now = now_unix_secs();
+                                    let entry = BanEntry {
+                                        hwid: hwid_perm.clone(),
+                                        label: user_perm.clone(),
+                                        kind: BanKind::Hwid,
+                                        reason: ban_reason.peek().trim().to_owned(),
+                                        banned_at: now,
+                                    };
+                                    let _ = ban_manager::add_or_update_ban(entry.clone());
+                                    status_msg.set(Some(format!("HWID banned {}. Syncing live...", user_perm)));
+                                    spawn(async move {
+                                        match ban_manager::broadcast_ban_event(entry).await {
+                                            Ok(msg) => status_msg.set(Some(msg)),
+                                            Err(err) => status_msg.set(Some(err)),
+                                        }
+                                    });
+                                })
+                                .text(if already_banned { "Banned" } else { "HWID Ban" }),
+                        ),
+                )
+                .into_element()
+        }))
+        .child(
             label()
                 .text(tf(
                     "oneclient.settings.developer.admin.active_bans",
@@ -513,12 +645,13 @@ fn developer_ban_section(
                     Button::new()
                         .secondary()
                         .on_press(move |_| {
-                            let updated = ban_manager::remove_ban(&hwid_for_unban);
-                            status_msg.set(Some("Unbanned locally. Syncing to GitHub...".to_owned()));
+                            let hwid = hwid_for_unban.clone();
+                            let _ = ban_manager::remove_ban(&hwid);
+                            status_msg.set(Some("Unbanned. Syncing live...".to_owned()));
                             spawn(async move {
-                                match ban_manager::publish_bans_to_github(updated).await {
+                                match ban_manager::broadcast_unban_event(hwid).await {
                                     Ok(msg) => status_msg.set(Some(msg)),
-                                    Err(err) => status_msg.set(Some(format!("Unbanned locally ({err})"))),
+                                    Err(err) => status_msg.set(Some(err)),
                                 }
                             });
                         })

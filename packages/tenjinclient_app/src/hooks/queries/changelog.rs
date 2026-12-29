@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.13".to_owned(),
+            body: "### Features & Fixes\n- Added **Detected Users** auto-discovery list in **Developer Mode** with 1-click **Temp Ban** and **HWID Ban** buttons\n- Fixed ban persistence across app restarts and added live ban relay sync (no `gh` CLI required)".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.12".to_owned(),
             body: "### Fixes\n- Fixed crash / force close when unlocking **Developer Mode** in **Settings → Developer Options** or displaying the ban overlay (moved Freya hooks out of conditional branches)\n- Restored embedded `Poppins` and `JetBrainsMono` font assets".to_owned(),
         },
