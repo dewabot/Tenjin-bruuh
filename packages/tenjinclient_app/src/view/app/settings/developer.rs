@@ -174,6 +174,24 @@ fn developer_ban_section(
     mut password: State<String>,
     mut pw_error: State<bool>,
 ) -> Element {
+    let mut target_hwid = use_state(String::new);
+    let mut target_label = use_state(String::new);
+    let mut ban_reason = use_state(String::new);
+    let mut is_temp = use_state(|| true);
+    let temp_hours = use_state(|| "24".to_owned());
+    let mut status_msg = use_state(|| None::<String>);
+
+    let mut ban_list = use_state(ban_manager::current_ban_list);
+    use_hook(move || {
+        ban_manager::spawn_ban_checker();
+        let mut rx = ban_manager::subscribe_ban_list();
+        spawn(async move {
+            while rx.changed().await.is_ok() {
+                ban_list.set(rx.borrow_and_update().clone());
+            }
+        });
+    });
+
     if !*unlocked.read() {
         let on_unlock = move |_| {
             if password.peek().trim() == DEVELOPER_PASSWORD {
@@ -242,24 +260,6 @@ fn developer_ban_section(
             }))
             .into_element();
     }
-
-    let mut target_hwid = use_state(String::new);
-    let mut target_label = use_state(String::new);
-    let mut ban_reason = use_state(String::new);
-    let mut is_temp = use_state(|| true);
-    let temp_hours = use_state(|| "24".to_owned());
-    let mut status_msg = use_state(|| None::<String>);
-
-    let mut ban_list = use_state(ban_manager::current_ban_list);
-    use_hook(move || {
-        ban_manager::spawn_ban_checker();
-        let mut rx = ban_manager::subscribe_ban_list();
-        spawn(async move {
-            while rx.changed().await.is_ok() {
-                ban_list.set(rx.borrow_and_update().clone());
-            }
-        });
-    });
 
     let my_hwid = hardware_id().to_owned();
     let my_hwid_copy = my_hwid.clone();

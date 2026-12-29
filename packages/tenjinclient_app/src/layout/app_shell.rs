@@ -174,14 +174,26 @@ impl Component for AppShell {
                             .color(colors::fg_secondary().with_a(150)),
                     ),
             )
-            .maybe_child(active_ban.read().clone().map(|ban| banned_overlay(ban)))
+            .maybe_child(
+                active_ban
+                    .read()
+                    .clone()
+                    .map(|ban| BannedOverlay { ban }.into_element()),
+            )
     }
 }
 
-fn banned_overlay(ban: BanEntry) -> Element {
-    let mut show_unlock = use_state(|| false);
-    let unlock_pw = use_state(String::new);
-    let mut unlock_err = use_state(|| false);
+#[derive(PartialEq)]
+struct BannedOverlay {
+    ban: BanEntry,
+}
+
+impl Component for BannedOverlay {
+    fn render(&self) -> impl IntoElement {
+        let ban = &self.ban;
+        let mut show_unlock = use_state(|| false);
+        let unlock_pw = use_state(String::new);
+        let mut unlock_err = use_state(|| false);
 
     let hwid = hardware_id().to_owned();
     let hwid_copy = hwid.clone();
@@ -324,6 +336,7 @@ fn banned_overlay(ban: BanEntry) -> Element {
                 })),
         )
         .into_element()
+    }
 }
 
 fn stats_pill(stats: CommunityStats) -> Element {
