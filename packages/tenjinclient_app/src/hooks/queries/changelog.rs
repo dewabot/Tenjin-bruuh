@@ -17,6 +17,10 @@ impl QueryCapability for ChangelogQuery {
 fn tenjin_changelogs() -> Vec<ChangelogEntry> {
     vec![
         ChangelogEntry {
+            version: "2.16.17".to_owned(),
+            body: "### Fixes\n- Fixed `cancelled: 1 file(s) could not be downloaded` caused by corrupted cached asset index hashes (`assets/indexes/*.json` are now validated for valid 40-char SHA-1 hashes and automatically re-downloaded if corrupted)".to_owned(),
+        },
+        ChangelogEntry {
             version: "2.16.16".to_owned(),
             body: "### Packaging\n- Switched NSIS installer compression from LZMA to `zlib` to reduce false-positive ML detections (`Program:Win32/Wacapew.C!ml`)\n- Added a clean Portable `.zip` release asset alongside the NSIS installer".to_owned(),
         },

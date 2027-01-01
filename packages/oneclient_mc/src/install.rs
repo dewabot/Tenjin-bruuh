@@ -1082,6 +1082,10 @@ async fn fetch_version_info(
     Ok(info)
 }
 
+fn is_valid_sha1_hex(hash: &str) -> bool {
+    hash.len() == 40 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 #[tracing::instrument(skip_all, level = "debug")]
 pub async fn download_assets_index(
     ctx: &McCtx,
@@ -1093,9 +1097,13 @@ pub async fn download_assets_index(
 
     if path.exists() && !force {
         if let Ok(data) = polyio::read_json::<AssetsIndex>(&path).await {
-            return Ok(data);
+            if data.objects.values().all(|asset| is_valid_sha1_hex(&asset.hash)) {
+                return Ok(data);
+            }
+            tracing::warn!("cached assets index has invalid asset hash, redownloading");
+        } else {
+            tracing::warn!("cached assets index is invalid, redownloading");
         }
-        tracing::warn!("cached assets index is invalid, redownloading");
     }
 
     download_to_path(
